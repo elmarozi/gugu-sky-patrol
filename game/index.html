@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gugu Sky Patrol — penguin flight game</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1280" height="720"></canvas>
+
+  <!-- Flight HUD (instruments lit: altitude, speed, heading, objectives) -->
+  <div id="hud" class="hidden">
+    <div id="hud-mission" class="panel">
+      <div id="hud-mission-name">MISSION 1 · DAWN COAST PATROL</div>
+      <div id="hud-objectives">
+        <span class="obj" id="obj-rings">⭕ RINGS <b>0/5</b></span>
+        <span class="obj" id="obj-drones">🛸 DRONES <b>0/3</b></span>
+        <span class="obj" id="obj-fish">🐟 FISH <b>0/6</b></span>
+      </div>
+    </div>
+    <div id="hud-compass" class="panel">
+      <div id="compass-strip"></div>
+      <div id="hud-hdg">HDG 047°</div>
+    </div>
+    <div id="hud-score" class="panel">
+      <div id="score-label">SCORE</div>
+      <div id="score-value">0</div>
+      <div id="combo-value">COMBO ×1</div>
+    </div>
+    <div id="tape-alt" class="tape panel">
+      <div class="tape-label">ALT</div>
+      <div class="tape-value" id="alt-value">642</div>
+      <div class="tape-unit">FT</div>
+      <div class="tape-bar"><div id="alt-fill"></div></div>
+    </div>
+    <div id="tape-spd" class="tape panel">
+      <div class="tape-label">SPD</div>
+      <div class="tape-value" id="spd-value">318</div>
+      <div class="tape-unit">KT</div>
+      <div class="tape-bar"><div id="spd-fill"></div></div>
+    </div>
+    <div id="hud-bottom-left" class="panel">
+      <div class="bar-row"><span>HULL</span><div class="bar"><div id="hull-fill"></div></div><b id="hull-value">100</b></div>
+      <div class="bar-row"><span>BOOST</span><div class="bar"><div id="boost-fill"></div></div><b id="boost-value">READY</b></div>
+    </div>
+    <div id="hud-bottom-right" class="panel">
+      <div id="timer-value">2:00</div>
+      <div id="timer-label">MISSION TIME</div>
+      <div id="gold-value">🪙 0</div>
+    </div>
+    <div id="hint-bar"></div>
+    <div id="banner"></div>
+    <div id="vignette"></div>
+  </div>
+
+  <div id="top-buttons">
+    <button id="btn-help" title="How to play (H)">?</button>
+    <button id="btn-pause" title="Pause (P)">⏸</button>
+    <button id="btn-mute" title="Sound on/off (M)">🔊</button>
+  </div>
+
+  <div id="overlay"></div>
+</div>
+<script src="src/data.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/art.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>
