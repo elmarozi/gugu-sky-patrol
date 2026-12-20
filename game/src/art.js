@@ -1,6 +1,7 @@
 // Gugu Sky Patrol — all artwork is drawn in code on canvas: aurora skies,
 // parallax ridges, perspective terrain with a runway, golden rings, enemy
-// drones, ice spires, fish, and the penguin-piloted patrol aircraft.
+// drones, ice spires, fish, cargo supply pads, rising thermal columns, the
+// ice-runway landing gate, and the penguin-piloted patrol aircraft.
 // No images, fonts or libraries are loaded.
 'use strict';
 
@@ -342,6 +343,178 @@ const Art = (() => {
     ctx.restore();
   }
 
+
+  function pad(ctx, x, y, scale, t) {
+    // Green cargo supply pad on the ice: glowing ellipse, white ring + cross,
+    // stacked supply crates, blinking beacon and a readable label.
+    const rx = Math.max(26, 44 * scale), ry = rx * 0.30;
+    const halo = ctx.createRadialGradient(x, y, 4, x, y, rx * 1.5);
+    halo.addColorStop(0, 'rgba(56,224,138,0.55)'); halo.addColorStop(1, 'rgba(56,224,138,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.ellipse(x, y, rx * 1.5, ry * 1.9, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#14532d';
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath(); ctx.ellipse(x, y - ry * 0.14, rx * 0.92, ry * 0.86, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2.5, scale * 1.7);
+    ctx.beginPath(); ctx.ellipse(x, y - ry * 0.14, rx * 0.66, ry * 0.58, 0, 0, 7); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - rx * 0.4, y - ry * 0.14); ctx.lineTo(x + rx * 0.4, y - ry * 0.14);
+    ctx.moveTo(x, y - ry * 0.62); ctx.lineTo(x, y + ry * 0.34); ctx.stroke();
+    // Supply crates waiting at the pad edge.
+    const cs = Math.max(7, scale * 6.5);
+    [[-0.78, 0], [-0.62, -0.55], [0.72, -0.1]].forEach(([dx, dy]) => {
+      const cx = x + dx * rx, cy = y + dy * ry - cs;
+      ctx.fillStyle = '#b07a3f'; ctx.fillRect(cx - cs / 2, cy, cs, cs);
+      ctx.strokeStyle = '#6e4517'; ctx.lineWidth = Math.max(1.4, scale * 0.8);
+      ctx.strokeRect(cx - cs / 2, cy, cs, cs);
+      ctx.beginPath();
+      ctx.moveTo(cx - cs / 2, cy); ctx.lineTo(cx + cs / 2, cy + cs);
+      ctx.moveTo(cx + cs / 2, cy); ctx.lineTo(cx - cs / 2, cy + cs); ctx.stroke();
+    });
+    // Beacon mast with blinking light.
+    ctx.strokeStyle = '#e8f7ff'; ctx.lineWidth = Math.max(2, scale * 1.2);
+    ctx.beginPath(); ctx.moveTo(x + rx * 0.88, y); ctx.lineTo(x + rx * 0.88, y - ry * 2.5); ctx.stroke();
+    ctx.fillStyle = Math.sin(t * 6) > 0 ? '#ffe66d' : '#38e08a';
+    ctx.beginPath(); ctx.arc(x + rx * 0.88, y - ry * 2.6, Math.max(3.5, scale * 2.4), 0, 7); ctx.fill();
+    // Label.
+    const fs = clampFs(10.5 * scale, 13, 26);
+    ctx.font = `900 ${fs}px "Segoe UI", system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = Math.max(3, fs * 0.22); ctx.strokeStyle = 'rgba(6,30,18,0.85)';
+    const ly = y - ry * 2.15;
+    ctx.strokeText('📦 CARGO PAD', x, ly);
+    ctx.fillStyle = '#a7f3c9'; ctx.fillText('📦 CARGO PAD', x, ly);
+  }
+
+  function thermal(ctx, x, yBase, yTop, scale, t, near) {
+    // Rising thermal column: translucent cyan shaft, spiral rings climbing,
+    // upward chevrons and a THERMAL label when close.
+    const w = Math.max(20, 21 * scale);
+    const g = ctx.createLinearGradient(x - w, 0, x + w, 0);
+    g.addColorStop(0, 'rgba(76,201,240,0)');
+    g.addColorStop(0.5, 'rgba(128,255,219,0.46)');
+    g.addColorStop(1, 'rgba(76,201,240,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - w, yTop, w * 2, yBase - yTop);
+    // Spiral rings rising through the column.
+    for (let i = 0; i < 7; i++) {
+      const p = ((t * 0.34 + i / 7) % 1);
+      const y = lerp(yBase, yTop + 14, p);
+      const rw = w * (0.55 + 0.45 * Math.sin(p * Math.PI));
+      ctx.strokeStyle = `rgba(190,255,240,${0.25 + p * 0.6})`;
+      ctx.lineWidth = Math.max(2, scale * 1.5);
+      ctx.beginPath();
+      ctx.ellipse(x + Math.sin(t * 2.4 + i * 1.9) * w * 0.22, y, rw, rw * 0.30, 0, Math.PI * 0.08, Math.PI * 1.55);
+      ctx.stroke();
+    }
+    // Up chevrons.
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+    ctx.lineWidth = Math.max(2.5, scale * 1.8); ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const p = ((t * 0.5 + i / 3) % 1);
+      const y = lerp(yBase - 26, yTop + 60, p);
+      const cw = w * 0.52;
+      ctx.globalAlpha = 0.35 + p * 0.65;
+      ctx.beginPath();
+      ctx.moveTo(x - cw, y + cw * 0.55); ctx.lineTo(x, y - cw * 0.4); ctx.lineTo(x + cw, y + cw * 0.55);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    if (near) {
+      const fs = clampFs(11 * scale, 14, 27);
+      ctx.font = `900 ${fs}px "Segoe UI", system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      const ly = Math.max(150, Math.min(yBase - 40, yTop + (yBase - yTop) * 0.38));
+      ctx.lineWidth = Math.max(3, fs * 0.22); ctx.strokeStyle = 'rgba(4,40,52,0.88)';
+      ctx.strokeText('🌪️ THERMAL', x, ly);
+      ctx.fillStyle = '#80ffdb'; ctx.fillText('🌪️ THERMAL', x, ly);
+    }
+  }
+
+  function crate(ctx, x, y, s, t) {
+    // Parachute supply crate falling toward a pad.
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath(); ctx.arc(0, -s * 0.95, s * 1.05, Math.PI, 7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(0, -s * 0.95, s * 0.55, Math.PI, 7); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = Math.max(1.5, s * 0.09);
+    [[-0.95, -0.9], [0, -1.0], [0.95, -0.9]].forEach(([dx, dy]) => {
+      ctx.beginPath(); ctx.moveTo(dx * s, dy * s); ctx.lineTo(0, -s * 0.18); ctx.stroke();
+    });
+    ctx.fillStyle = '#b07a3f'; ctx.fillRect(-s * 0.62, -s * 0.2, s * 1.24, s * 1.1);
+    ctx.strokeStyle = '#6e4517'; ctx.lineWidth = Math.max(1.6, s * 0.11);
+    ctx.strokeRect(-s * 0.62, -s * 0.2, s * 1.24, s * 1.1);
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.62, -s * 0.2); ctx.lineTo(s * 0.62, s * 0.9);
+    ctx.moveTo(s * 0.62, -s * 0.2); ctx.lineTo(-s * 0.62, s * 0.9); ctx.stroke();
+    ctx.fillStyle = '#ffe66d';
+    ctx.beginPath(); ctx.arc(0, s * 0.35, s * 0.24, 0, 7); ctx.fill();
+    void t;
+    ctx.restore();
+  }
+
+  function gate(ctx, x, yBase, yTop, halfW, scale, t) {
+    // Ice-runway landing gate: twin lit pylons, LAND banner, runway strip
+    // with threshold bars and centreline lights between them.
+    // Runway strip (perspective trapezoid under the gate).
+    ctx.beginPath();
+    ctx.moveTo(x - halfW * 0.62, yTop + (yBase - yTop) * 0.42);
+    ctx.lineTo(x + halfW * 0.62, yTop + (yBase - yTop) * 0.42);
+    ctx.lineTo(x + halfW * 1.25, yBase + 26);
+    ctx.lineTo(x - halfW * 1.25, yBase + 26);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(24,44,74,0.92)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(190,240,255,0.95)'; ctx.lineWidth = Math.max(2.5, scale * 1.6); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 5; i++) { // centreline dashes
+      const p = i / 4, y = lerp(yTop + (yBase - yTop) * 0.5, yBase + 8, p * p);
+      const w = lerp(3, 15, p) * Math.max(0.7, scale * 0.55);
+      ctx.fillRect(x - w / 2, y, w, lerp(5, 26, p));
+    }
+    // Pylons.
+    [-1, 1].forEach((side) => {
+      const px = x + side * halfW;
+      const pw = Math.max(9, scale * 7);
+      const pg = ctx.createLinearGradient(px - pw, 0, px + pw, 0);
+      pg.addColorStop(0, '#7fc4ea'); pg.addColorStop(0.5, '#e8f7ff'); pg.addColorStop(1, '#4a90c4');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.moveTo(px - pw, yBase); ctx.lineTo(px - pw * 0.45, yTop);
+      ctx.lineTo(px + pw * 0.45, yTop); ctx.lineTo(px + pw, yBase);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(10,40,80,0.65)'; ctx.lineWidth = Math.max(1.6, scale); ctx.stroke();
+      // Pylon lights, chasing upward.
+      for (let i = 0; i < 6; i++) {
+        const p = i / 5, y = lerp(yBase - 12, yTop + 14, p);
+        ctx.fillStyle = Math.sin(t * 7 - i * 1.3) > 0 ? '#ffe66d' : '#38e08a';
+        ctx.beginPath(); ctx.arc(px, y, Math.max(3, scale * 2.3), 0, 7); ctx.fill();
+      }
+      // Flag on top.
+      ctx.fillStyle = side < 0 ? '#e63946' : '#2ec4b6';
+      ctx.beginPath();
+      ctx.moveTo(px, yTop - Math.max(14, scale * 11));
+      ctx.lineTo(px + side * Math.max(22, scale * 17), yTop - Math.max(8, scale * 6.5));
+      ctx.lineTo(px, yTop - 2); ctx.closePath(); ctx.fill();
+    });
+    // LAND banner across the top.
+    const bh = Math.max(30, scale * 24);
+    ctx.fillStyle = '#ffb703';
+    ctx.beginPath();
+    ctx.roundRect(x - halfW, yTop - bh * 0.62, halfW * 2, bh, Math.max(6, scale * 5));
+    ctx.fill();
+    ctx.strokeStyle = '#8a5a00'; ctx.lineWidth = Math.max(2, scale * 1.4); ctx.stroke();
+    const fs = clampFs(bh * 0.72, 17, 44);
+    ctx.font = `900 ${fs}px "Segoe UI", system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#14213d';
+    ctx.fillText('🛬 LAND', x, yTop - bh * 0.62 + bh / 2 + 1);
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  const clampFs = (v, a, b) => Math.max(a, Math.min(b, v));
+
   function plane(ctx, x, y, s, bank, pitch, def, t, boost, speedNorm) {
     // Chase view of the patrol aircraft, penguin pilot in the canopy.
     ctx.save(); ctx.translate(x, y); ctx.rotate(bank);
@@ -501,5 +674,5 @@ const Art = (() => {
     return `rgb(${r},${g},${b})`;
   }
 
-  return { W, H, rnd, lerp, sky, ridge, ground, ring, drone, spire, fish, plane, star, shade };
+  return { W, H, rnd, lerp, sky, ridge, ground, ring, drone, spire, fish, pad, thermal, crate, gate, plane, star, shade };
 })();

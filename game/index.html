@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gugu Sky Patrol — penguin flight game</title>
+<title>Gugu Sky Patrol — Aurora ring run: cargo drops, thermals, drone dogfights &amp; ice-runway landing</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,11 +18,17 @@
         <span class="obj" id="obj-rings">⭕ RINGS <b>0/5</b></span>
         <span class="obj" id="obj-drones">🛸 DRONES <b>0/3</b></span>
         <span class="obj" id="obj-fish">🐟 FISH <b>0/6</b></span>
+        <span class="obj" id="obj-cargo">📦 CARGO <b>0/2</b></span>
+        <span class="obj hidden" id="obj-landing">🛬 LANDING</span>
       </div>
     </div>
     <div id="hud-compass" class="panel">
       <div id="compass-strip"></div>
-      <div id="hud-hdg">HDG 047°</div>
+      <div id="hud-hdg-row"><span id="hud-hdg">HDG 047°</span><span id="wind-value">WIND → 0 KT</span></div>
+    </div>
+    <div id="hud-radar" class="panel">
+      <div id="radar-head"><span id="radar-label">📡 RADAR</span><span id="radar-next">NEXT RING</span></div>
+      <canvas id="radar-cv" width="208" height="58"></canvas>
     </div>
     <div id="hud-score" class="panel">
       <div id="score-label">SCORE</div>
