@@ -674,5 +674,85 @@ const Art = (() => {
     return `rgb(${r},${g},${b})`;
   }
 
-  return { W, H, rnd, lerp, sky, ridge, ground, ring, drone, spire, fish, pad, thermal, crate, gate, plane, star, shade };
+  function hamlet(ctx, x, y, scale, t, name, photographed) {
+    // Lantern-festival fjord hamlet: snow-roofed houses with lit windows,
+    // strings of coloured lanterns, a harbour of approach strobes chasing
+    // toward the patrol route, and the hamlet's name on a festival banner.
+    const w = Math.min(360, 128 * scale), u = w / 128;
+    const glow = ctx.createRadialGradient(x, y - 18 * u, 4, x, y - 18 * u, w * 0.72);
+    glow.addColorStop(0, 'rgba(255,183,71,0.42)'); glow.addColorStop(1, 'rgba(255,140,60,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.ellipse(x, y - 14 * u, w * 0.72, w * 0.30, 0, 0, 7); ctx.fill();
+    // Approach strobes: a lit lane guiding the patrol over the festival.
+    for (let i = 0; i < 7; i++) {
+      const p = i / 6, sy = y + 8 * u + p * p * 46 * u, half = (14 + p * 58) * u;
+      const on = Math.sin(t * 7 - i * 1.25) > 0.15;
+      ctx.fillStyle = on ? '#ffffff' : 'rgba(255,230,150,0.45)';
+      [-1, 1].forEach((side) => {
+        ctx.beginPath(); ctx.arc(x + side * half, sy, Math.max(2.2, (2 + p * 3.4) * u), 0, 7); ctx.fill();
+      });
+    }
+    // Houses.
+    const houses = [[-52, 30, 26, '#7a3b4f'], [-30, 38, 34, '#274b73'], [-6, 44, 40, '#8a4b2a'],
+                    [20, 36, 32, '#315c4d'], [44, 30, 26, '#5b3a7a']];
+    houses.forEach(([dx, hw, hh, col], hi) => {
+      const hx = x + dx * u, hy = y;
+      ctx.fillStyle = col; ctx.fillRect(hx - hw * u / 2, hy - hh * u, hw * u, hh * u);
+      ctx.fillStyle = '#eef7ff'; // snow roof
+      ctx.beginPath();
+      ctx.moveTo(hx - hw * u * 0.62, hy - hh * u); ctx.lineTo(hx, hy - (hh + 15) * u);
+      ctx.lineTo(hx + hw * u * 0.62, hy - hh * u); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffe9a3'; // lit windows
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) {
+        if (rnd(hi * 9 + r * 3 + c) < 0.22) continue;
+        ctx.fillRect(hx - hw * u * 0.30 + c * hw * u * 0.36, hy - hh * u + (7 + r * 13) * u,
+                     Math.max(2.4, 6 * u), Math.max(3, 8 * u));
+      }
+      ctx.fillStyle = '#3a2415';
+      ctx.fillRect(hx - 4 * u, hy - 14 * u, 8 * u, 14 * u);
+    });
+    // Lantern strings sagging between rooftops, colours cycling.
+    const cols = ['#ff5964', '#ffb703', '#38e08a', '#4cc9f0', '#ff8fab', '#ffe66d'];
+    for (let sIdx = 0; sIdx < 3; sIdx++) {
+      const y0 = y - (52 + sIdx * 13) * u, x0 = x - 58 * u, x1 = x + 58 * u;
+      ctx.strokeStyle = 'rgba(20,16,40,0.75)'; ctx.lineWidth = Math.max(1.2, 1.1 * u);
+      ctx.beginPath(); ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(x, y0 + 17 * u, x1, y0); ctx.stroke();
+      for (let i = 0; i < 11; i++) {
+        const p = i / 10, lx = lerp(x0, x1, p);
+        const ly = y0 + Math.sin(p * Math.PI) * 13.5 * u + 4 * u;
+        const col = cols[(i + sIdx * 2) % cols.length];
+        const lg = ctx.createRadialGradient(lx, ly, 1, lx, ly, 9 * u);
+        lg.addColorStop(0, col); lg.addColorStop(1, 'rgba(255,180,80,0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath(); ctx.arc(lx, ly, 9 * u, 0, 7); ctx.fill();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.ellipse(lx, ly, 3.6 * u, 4.6 * u, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.fillRect(lx - 0.7 * u, ly + 4.4 * u, 1.4 * u, 4.5 * u);
+      }
+    }
+    // Festival banner with the hamlet name (+ photo frame until photographed).
+    const label = `🏮 ${name.toUpperCase()}${photographed ? ' 📸' : ''}`;
+    const fs = clampFs(11 * scale, 14, 27);
+    ctx.font = `900 ${fs}px "Segoe UI", system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    const ly = y - 92 * u;
+    ctx.lineWidth = Math.max(3, fs * 0.24); ctx.strokeStyle = 'rgba(40,14,8,0.88)';
+    ctx.strokeText(label, x, ly);
+    ctx.fillStyle = '#ffd9a0'; ctx.fillText(label, x, ly);
+    if (!photographed && scale > 1.15) {
+      const fw = ctx.measureText(label).width / 2 + 14, fh = fs * 0.95;
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
+        ctx.beginPath();
+        ctx.moveTo(x + sx * fw, ly - fh / 2 + sy * fh * 0.5 - sy * 13);
+        ctx.lineTo(x + sx * fw, ly - fh / 2 + sy * fh * 0.5);
+        ctx.lineTo(x + sx * fw - sx * 13, ly - fh / 2 + sy * fh * 0.5);
+        ctx.stroke();
+      });
+    }
+  }
+
+  return { W, H, rnd, lerp, sky, ridge, ground, ring, drone, spire, fish, pad, thermal, crate, gate, hamlet, plane, star, shade };
 })();

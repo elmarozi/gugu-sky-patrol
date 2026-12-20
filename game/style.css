@@ -90,7 +90,7 @@ html, body { height: 100%; background: #060a1c; overflow: hidden;
 #vignette { position: absolute; inset: 0; pointer-events: none; opacity: 0;
   background: radial-gradient(ellipse at center, transparent 52%, rgba(230,20,50,.55) 100%);
   transition: opacity .2s; }
-#top-buttons { position: absolute; left: 18px; top: 142px; display: flex; flex-direction: row; gap: 8px; z-index: 5; }
+#top-buttons { position: absolute; left: 18px; top: 186px; display: flex; flex-direction: row; gap: 8px; z-index: 5; }
 #top-buttons button { width: 46px; height: 46px; border-radius: 12px; font-size: 20px; cursor: pointer;
   background: rgba(8,16,42,.62); color: #eef6ff; border: 1px solid rgba(140,220,255,.45); }
 #top-buttons button:hover { background: rgba(30,60,120,.8); }
@@ -181,13 +181,13 @@ kbd { background: #eef6ff; color: #14213d; border-radius: 5px; padding: 1px 7px;
 
 /* Results / help / pause panels */
 .result-panel { background: rgba(8,16,42,.86); border: 2px solid rgba(255,230,109,.65);
-  border-radius: 24px; padding: 30px 46px; text-align: center; min-width: 640px;
+  border-radius: 24px; padding: 20px 46px; text-align: center; min-width: 640px;
   box-shadow: 0 30px 80px rgba(0,0,0,.6); }
-.result-stars { font-size: 72px; letter-spacing: 14px; line-height: 1.1;
+.result-stars { font-size: 54px; letter-spacing: 14px; line-height: 1.1;
   text-shadow: 0 6px 26px rgba(255,183,3,.55); }
 .result-stars .off { color: rgba(255,255,255,.22); text-shadow: none; }
-.breakdown { margin: 16px auto 4px; width: 520px; font-size: 20px; font-weight: 700; }
-.breakdown .row { display: flex; justify-content: space-between; padding: 6px 4px;
+.breakdown { margin: 10px auto 4px; width: 560px; font-size: 19px; font-weight: 700; }
+.breakdown .row { display: flex; justify-content: space-between; padding: 4px 4px;
   border-bottom: 1px dashed rgba(255,255,255,.25); }
 .breakdown .row.total { font-size: 27px; font-weight: 900; color: #ffe66d; border-bottom: none; }
 .unlock-banner { margin-top: 14px; font-size: 21px; font-weight: 900; color: #14213d;

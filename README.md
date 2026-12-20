@@ -1,4 +1,4 @@
-# Gugu Sky Patrol — Aurora ring run: cargo drops, thermals, drone dogfights & ice-runway landing
+# Gugu Sky Patrol — Lantern-festival patrol: wingmen, barrel rolls, photo passes, cargo drops & ice-runway landing
 
 [![make.fun · best-flight-game-20261219-1200](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/elmarozi/gugu-sky-patrol/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
@@ -11,7 +11,9 @@ bounty ($100 in USDC, 50 paid places).
 You are the **royal patrol pilot** of the Gugu ice kingdom. **Baron Blizzard's**
 drone wing is raiding the fjords — thread the golden rings, drop supply cargo
 on the green pads, ride thermals through the crosswinds, splash the drones,
-gather fish for the royal kitchen, and bring the crown home through six patrols:
+gather fish for the royal kitchen, fly the lantern-festival route over twelve
+named fjord hamlets with two penguin wingmen on your wings, and bring the
+crown home through six patrols:
 dawn coast, pine valley, blizzard pass, aurora dusk, volcanic ash canyon and the
 galaxy night finale. Every patrol ends the same way: a low, centred run through
 the LAND gate onto the **ice runway**.
@@ -31,6 +33,18 @@ the LAND gate onto the **ice runway**.
   while crosswind gusts push the plane sideways. Chains build a **combo** that
   multiplies score; a missed ring or a hit breaks it. Ice spires, drone fire
   and terrain scrapes chew your **hull**.
+- **Lantern-festival hamlets:** twelve named villages (Aurora Lantern Cove,
+  Crownlight Village, Icebell Harbour, Galaxy Lantern Bay…) line the route —
+  snow-roofed houses, lit windows, strings of coloured lanterns and approach
+  strobes chasing toward you. Fly over one for the festival bonus; press **V**
+  while it is framed ahead for a **photo pass** (flash, frame corners, score).
+- **Wingmen + barrel roll:** two penguin wingmen fly formation, labelled on
+  screen, and add aimed fire against the nearest drone. Press **F** for a
+  **barrel roll** — the whole formation rolls, style points land, and drone
+  fire and spires cannot touch you mid-roll (short cooldown).
+- **Medals:** Lantern Festival, Photo Ace, Barrel Roll, Cargo Master, Ring
+  Ace, Drone Ace and Perfect Landing medals are awarded on the results
+  screen and kept in your pilot log (title + mission map).
 - **Ice-runway landing finale:** finishing the objectives does not end the
   mission — the timer extends and a lit **LAND gate** appears. Fly through it
   low and centred for a touchdown bonus (miss and you go around for another
@@ -43,8 +57,9 @@ the LAND gate onto the **ice runway**.
   and five levels each of **Engine**, **Armor** and **Fish Magnet** upgrades in
   the hangar. Progress saves in `localStorage`.
 - Controls: **W A S D / ←↑↓→** pitch and bank, **mouse** steers and aims,
-  **Space / click** fire, **C / X** drop cargo, **Shift** boost, **Q / E**
-  throttle, **P** pause, **H** help, **R** restart, **M** mute.
+  **Space / click** fire, **C / X** drop cargo, **F** barrel roll, **V** photo
+  pass, **Shift** boost, **Q / E** throttle, **P** pause, **H** help, **R**
+  restart, **M** mute.
 - Synthesised WebAudio engine hum, cannon fire, ring chimes, explosions and
   fanfares — no audio files. Every sky, ridge, ring, drone and penguin is drawn
   in code on canvas: no images, fonts or libraries are loaded.
@@ -86,8 +101,9 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
   input, screenshot/test hooks (`window.__gugu`)
 - `game/src/audio.js` — WebAudio sound effects and engine hum, synthesised
 - `screenshots/` — four 1280×720 screenshots: mid-action aurora patrol with
-  cargo pad, thermal, radar and WIND chip (cover), mission map with cargo
-  counts, royal hangar, mission-complete results with landing bonus
+  wingmen, Crownlight Village lantern festival, cargo pad, thermal and radar
+  (cover), mission map, royal hangar, mission-complete results with medals
+  and landing bonus
 
 ## License
 

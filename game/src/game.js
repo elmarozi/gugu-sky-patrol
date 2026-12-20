@@ -16,10 +16,16 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
   const MISSION_ICONS = ['🌅', '🌲', '🌨️', '🌌', '🌋', '✨'];
+  // Twelve named lantern-festival hamlets on the patrol route: fly over one
+  // for the festival bonus, press V while it is framed for a photo pass.
+  const HAMLETS = ['Aurora Lantern Cove', 'Penguin Bay', 'Frost Lantern Hamlet',
+    'Crownlight Village', 'Icebell Harbour', 'Starfish Fjord', 'Moonmelt Village',
+    'Gugu Lantern Port', 'Crystalpine Hamlet', 'Emberlight Cove',
+    'Snowbell Village', 'Galaxy Lantern Bay'];
 
   // ---------------- save / progression ----------------
   const defaultSave = () => ({
-    gold: 0, stars: {}, unlocked: 1, owned: ['cub'], plane: 'cub',
+    gold: 0, stars: {}, unlocked: 1, owned: ['cub'], plane: 'cub', medals: [],
     upgrades: { engine: 0, armor: 0, magnet: 0 }, muted: false,
   });
   let save = defaultSave();
@@ -36,10 +42,13 @@
     screen: 'title', prevScreen: 'title', mission: MISSIONS[3], t: 0,
     freeze: false, attract: true, shake: 0, hitFlash: 0,
     plane: { x: 0, alt: 520, speed: 300, hdg: 47, bank: 0, pitch: 0, hull: 100, maxHull: 100, boost: 100 },
-    score: 0, combo: 0, comboT: 0, counts: { rings: 0, drones: 0, fish: 0, cargo: 0 },
+    score: 0, combo: 0, comboT: 0,
+    counts: { rings: 0, drones: 0, fish: 0, cargo: 0, hamlets: 0, photos: 0, rolls: 0 },
     spawned: { rings: 0, drones: 0, fish: 0 }, timer: 0, dist: 0, runT: 0,
     objects: [], bullets: [], ebullets: [], particles: [], popups: [], crates: [],
-    spawnT: { ring: 0, drone: 0, fish: 0, spire: 0, pad: 0, thermal: 0 }, fireT: 0, wingSide: 1,
+    spawnT: { ring: 0, drone: 0, fish: 0, spire: 0, pad: 0, thermal: 0, hamlet: 0 },
+    fireT: 0, wingSide: 1, wingT: 1.4, wingShots: 0,
+    rollT: 0, rollCd: 0, photoFlash: 0, hamletIdx: 0,
     cargoStock: 0, cargoReload: 0, windGust: 0, inThermal: false,
     landing: false, landingBonus: 0,
     countdown: 0, warnedTime: false, result: null, hintStep: 0, throttle: 0,
@@ -81,6 +90,7 @@
       { kind: 'fish', x: 20, alt: 610, z: 560 },
       { kind: 'pad', x: 26, alt: 0, z: 520, hp: 1 },
       { kind: 'thermal', x: -34, alt: 0, z: 680, hp: 1, used: false },
+      { kind: 'hamlet', x: -30, alt: 0, z: 560, hp: 1, name: HAMLETS[3], photo: false },
     ];
     S.crates = []; S.landing = false; S.inThermal = false;
     S.bullets = []; S.ebullets = []; S.popups = []; S.particles = [];
@@ -92,7 +102,7 @@
     overlay.innerHTML = `
     <div class="screen">
       <h1>GUGU <span class="gold">SKY PATROL</span></h1>
-      <div class="tagline">🐧 Aurora ring run: cargo drops, thermals &amp; drone dogfights — then land on the ice runway!</div>
+      <div class="tagline">🐧 Lantern-festival patrol with two wingmen: barrel rolls, photo passes, cargo drops &amp; drone dogfights — then land on the ice runway!</div>
       <div class="btn-row">
         <button class="btn" id="btn-fly">✈️ FLY MISSIONS</button>
         <button class="btn secondary" id="btn-hangar">🛩️ HANGAR</button>
@@ -103,9 +113,11 @@
         <span class="chip">🪙 ${fmt(save.gold)} gold</span>
         <span class="chip">🛩️ ${planeDef().name}</span>
         <span class="chip">🗺️ Mission ${save.unlocked} unlocked</span>
+        <span class="chip">🏅 ${(save.medals || []).length} medals</span>
+        <span class="chip">🏮 12 lantern hamlets</span>
       </div>
       <div class="controls-line"><kbd>W A S D</kbd> / <kbd>←↑↓→</kbd> steer · mouse steers too ·
-        <kbd>Space</kbd> / click fire · <kbd>C</kbd> drop cargo · <kbd>Shift</kbd> boost · <kbd>P</kbd> pause · <kbd>M</kbd> mute</div>
+        <kbd>Space</kbd> / click fire · <kbd>C</kbd> drop cargo · <kbd>F</kbd> barrel roll · <kbd>V</kbd> photo pass · <kbd>Shift</kbd> boost · <kbd>P</kbd> pause</div>
     </div>`;
     $('btn-fly').onclick = () => { Audio8.unlock(); Audio8.click(); showMissions(); };
     $('btn-hangar').onclick = () => { Audio8.unlock(); Audio8.click(); showHangar(); };
@@ -138,7 +150,7 @@
     <div class="screen">
       <div class="top-bar">
         <button class="btn secondary small" id="btn-back">← TITLE</button>
-        <span class="gold-chip">⭐ ${totalStars()}/18 &nbsp;·&nbsp; 🪙 ${fmt(save.gold)}</span>
+        <span class="gold-chip">⭐ ${totalStars()}/18 &nbsp;·&nbsp; 🪙 ${fmt(save.gold)} &nbsp;·&nbsp; 🏅 ${(save.medals || []).length} medals</span>
         <button class="btn secondary small" id="btn-hangar2">🛩️ HANGAR</button>
       </div>
       <h2>🗺️ CHOOSE YOUR PATROL</h2>
@@ -245,6 +257,8 @@
           <div><span>Fire cannons</span><span><kbd>Space</kbd> / click</span></div>
           <div><span>Boost</span><span><kbd>Shift</kbd></span></div>
           <div><span>Drop cargo on a green pad</span><span><kbd>C</kbd> / <kbd>X</kbd></span></div>
+          <div><span>Barrel roll (briefly invulnerable)</span><span><kbd>F</kbd></span></div>
+          <div><span>Photo pass over a lantern hamlet</span><span><kbd>V</kbd></span></div>
           <div><span>Land on the ice runway</span><span>fly low through the LAND gate</span></div>
           <div><span>Throttle up / down</span><span><kbd>E</kbd> / <kbd>Q</kbd></span></div>
           <div><span>Pause · Restart · Mute</span><span><kbd>P</kbd> <kbd>R</kbd> <kbd>M</kbd></span></div>
@@ -254,7 +268,11 @@
           <b>C</b> to drop <b>cargo</b> 📦 when a green supply pad is ahead and lined up.
           Ride glowing <b>thermals</b> 🌪️ for lift + boost, mind the <b>crosswind</b> chip and
           your <b>radar</b> 📡, then finish by flying low through the <b>LAND gate</b> onto the
-          ice runway 🛬. Chains build your <b>combo</b> and multiply score — a missed ring or a
+          ice runway 🛬. Two penguin <b>wingmen</b> fly formation and add their fire to yours;
+          press <b>F</b> for a <b>barrel roll</b> that dodges drone fire, and <b>V</b> for a
+          <b>photo pass</b> when a named <b>lantern-festival hamlet</b> 🏮 is framed ahead —
+          fly over its approach strobes for the festival bonus and earn <b>medals</b> 🏅.
+          Chains build your <b>combo</b> and multiply score — a missed ring or a
           hit breaks it. Ice spires and drone fire chew your <b>hull</b>; boost to escape,
           climb to clear spires. Earn ⭐ stars and 🪙 gold to unlock missions, aircraft
           and upgrades in the hangar. Watch ALT, SPD and HDG on your instruments!</div>
@@ -295,7 +313,8 @@
     const def = planeDef();
     S.mission = m; S.attract = false; S.freeze = false; S.result = null;
     S.score = 0; S.combo = 0; S.comboT = 0; S.dist = 0; S.runT = 0; S.throttle = 0;
-    S.counts = { rings: 0, drones: 0, fish: 0, cargo: 0 };
+    S.counts = { rings: 0, drones: 0, fish: 0, cargo: 0, hamlets: 0, photos: 0, rolls: 0 };
+    S.rollT = 0; S.rollCd = 0; S.photoFlash = 0; S.wingT = 1.4; S.wingShots = 0;
     S.spawned = { rings: 0, drones: 0, fish: 0 };
     S.cargoStock = m.cargo + 4; S.cargoReload = 0;
     S.windGust = 0; S.inThermal = false; S.landing = false; S.landingBonus = 0;
@@ -304,9 +323,10 @@
     S.plane = { x: 0, alt: 520, speed: 300, hdg: 47, bank: 0, pitch: 0,
                 hull: maxHull, maxHull, boost: 100 };
     S.objects = []; S.bullets = []; S.ebullets = []; S.particles = []; S.popups = []; S.crates = [];
-    S.spawnT = { ring: 2.6, drone: 4.5, fish: 3.4, spire: 2.2, pad: 6.5, thermal: 9 };
+    S.spawnT = { ring: 2.6, drone: 4.5, fish: 3.4, spire: 2.2, pad: 6.5, thermal: 9, hamlet: 15 };
     spawnRing(560, 0, 540); spawnFishTrail(760); spawnDrone(880);
     spawnPad(700, rand(-24, 24)); spawnThermal(1020, rand(-30, 30));
+    spawnHamlet(920, rand(-26, 26));
     S.countdown = 0.95;
     S.aim = { x: 640, y: 330, mouseAt: -999 }; S.mouseDown = false;
     setScreen('flight'); overlay.innerHTML = '';
@@ -356,6 +376,42 @@
   }
   function spawnGate(z = 820, x = rand(-18, 18)) {
     S.objects.push({ kind: 'gate', x, alt: 190, z, hp: 1 });
+  }
+  function spawnHamlet(z = 950, x = rand(-30, 30)) {
+    const name = HAMLETS[S.hamletIdx % HAMLETS.length]; S.hamletIdx++;
+    S.objects.push({ kind: 'hamlet', x, alt: 0, z, hp: 1, name, photo: false });
+  }
+
+  // Barrel roll (F): a full aileron roll — style points, and drone fire /
+  // spires cannot touch you mid-roll. Short cooldown keeps it a dodge, not a shield.
+  function barrelRoll() {
+    if (S.screen !== 'flight' || S.freeze || S.countdown > 0 || S.result) return false;
+    if (S.rollCd > 0) return false;
+    S.rollT = 0.75; S.rollCd = 2.2; S.counts.rolls++;
+    bumpCombo(); Audio8.ring(S.combo);
+    addScore(150, 640, 300, 'BARREL ROLL!');
+    popup(640, 352, '🌀 WINGMEN ROLL WITH YOU!', '#80ffdb', true);
+    updateHud();
+    return true;
+  }
+
+  // Photo pass (V): capture a lantern hamlet while it is framed ahead.
+  function photoPass() {
+    if (S.screen !== 'flight' || S.freeze || S.countdown > 0 || S.result) return false;
+    const ham = S.objects
+      .filter((o) => o.kind === 'hamlet' && !o.photo && o.z > 50 && o.z < 680)
+      .sort((a, b) => a.z - b.z)[0];
+    if (!ham) {
+      popup(640, 300, '📸 NO HAMLET IN FRAME — WAIT FOR 🏮!', '#bfe6ff');
+      Audio8.miss(); return false;
+    }
+    ham.photo = true; S.counts.photos++; S.photoFlash = 1;
+    bumpCombo(); Audio8.fish();
+    burst(ham.x, 170, Math.max(90, ham.z), ['#ffffff', '#ffd9a0', '#ff8fab'], 30, 1.1);
+    addScore(350, 640, 300, 'PHOTO PASS!');
+    popup(640, 352, `📸 ${ham.name.toUpperCase()} CAPTURED!`, '#ffd9a0', true);
+    updateHud();
+    return true;
   }
 
   // Cargo drop (C / X): generous — any green pad ahead within a wide window,
@@ -446,6 +502,7 @@
   }
   function damage(amount, why) {
     if (S.screen !== 'flight' || S.freeze) return;
+    if (S.rollT > 0) { popup(640, 230, '🌀 ROLLED CLEAR!', '#80ffdb'); return; }
     S.plane.hull -= amount; S.shake = Math.min(16, 6 + amount * 0.5); S.hitFlash = 1;
     Audio8.hit();
     popup(640, 210, `⚠ ${why} −${amount} HULL`, '#ff8fa3', true);
@@ -481,9 +538,22 @@
         unlockedName = MISSIONS[m.id].name;
       }
     }
+    const c0 = S.counts;
+    const medals = [];
+    if (win && c0.hamlets >= 1) medals.push('🏮 Lantern Festival');
+    if (win && c0.photos >= 1) medals.push('📸 Photo Ace');
+    if (win && c0.rolls >= 1) medals.push('🌀 Barrel Roll');
+    if (win && c0.cargo >= m.cargo) medals.push('📦 Cargo Master');
+    if (win && c0.rings >= m.rings) medals.push('⭕ Ring Ace');
+    if (win && c0.drones >= m.drones) medals.push('🛸 Drone Ace');
+    if (win && landingBonus >= 900) medals.push('🛬 Perfect Landing');
+    if (win) {
+      save.medals = save.medals || [];
+      for (const md of medals) if (!save.medals.includes(md)) save.medals.push(md);
+    }
     save.gold += gold; persist();
     S.result = { win, reason, stars, gold, total, timeBonus, hullBonus, landingBonus,
-                 unlockedName, baseScore: S.score };
+                 unlockedName, baseScore: S.score, medals };
     S.score = total;
     setScreen(win ? 'victory' : 'defeat');
     Audio8.engine(0, false, false);
@@ -496,6 +566,8 @@
       <div class="row"><span>⏱️ Time bonus</span><b>+${fmt(timeBonus)}</b></div>
       <div class="row"><span>🛡️ Hull bonus</span><b>+${fmt(hullBonus)}</b></div>
       <div class="row total"><span>TOTAL SCORE</span><b>${fmt(total)}</b></div>
+      <div class="row"><span>🏮 Festival ${c.hamlets} · 📸 Photos ${c.photos} · 🌀 Rolls ${c.rolls}</span><b>${S.result.medals.length} 🏅</b></div>
+      ${S.result.medals.length ? `<div class="row" style="font-size:16.5px;line-height:1.3;text-align:left"><span>${S.result.medals.join(' · ')}</span><b>🏅</b></div>` : ''}
       <div class="row"><span>🪙 Gold earned</span><b>+${fmt(gold)}</b></div>`
     : `
       <div class="row"><span>⭕ Rings</span><b>${c.rings} / ${m.rings}</b></div>
@@ -575,6 +647,9 @@
     S.windGust = m.wind === 0 ? Math.sin(S.t * 0.5) * 1.2
       : (m.wind + 1.6) * Math.sin(S.t * 0.42 + m.id * 1.3);
     S.cargoReload = Math.max(0, S.cargoReload - dt);
+    S.rollT = Math.max(0, S.rollT - dt);
+    S.rollCd = Math.max(0, S.rollCd - dt);
+    S.photoFlash = Math.max(0, S.photoFlash - dt * 2.6);
     S.inThermal = false;
     for (const o of S.objects) {
       if (o.kind !== 'thermal' || o.hp <= 0) continue;
@@ -624,7 +699,7 @@
     // --- spawning (always enough objectives reachable) ---
     const alive = (kind) => S.objects.filter((o) => o.kind === kind && o.hp !== 0).length;
     S.spawnT.ring -= dt; S.spawnT.drone -= dt; S.spawnT.fish -= dt; S.spawnT.spire -= dt;
-    S.spawnT.pad -= dt; S.spawnT.thermal -= dt;
+    S.spawnT.pad -= dt; S.spawnT.thermal -= dt; S.spawnT.hamlet -= dt;
     if (!S.landing) { // no new objective objects on the landing approach
       if (S.spawnT.ring <= 0 && S.counts.rings + alive('ring') < m.rings + 1) { spawnRing(); S.spawnT.ring = 4.4; }
       if (S.spawnT.drone <= 0 && S.counts.drones + alive('drone') < m.drones + 1) { spawnDrone(); S.spawnT.drone = 5.2; }
@@ -633,6 +708,8 @@
       if (S.spawnT.pad <= 0 && S.counts.cargo < m.cargo && alive('pad') < 2) { spawnPad(); S.spawnT.pad = 6.0; }
       else if (S.spawnT.pad <= 0) S.spawnT.pad = 2.5;
     }
+    if (S.spawnT.hamlet <= 0 && alive('hamlet') < 2) { spawnHamlet(); S.spawnT.hamlet = 16; }
+    else if (S.spawnT.hamlet <= 0) S.spawnT.hamlet = 5;
     if (S.spawnT.thermal <= 0 && alive('thermal') < 2) { spawnThermal(); S.spawnT.thermal = 11; }
     else if (S.spawnT.thermal <= 0) S.spawnT.thermal = 4;
     if (S.landing && alive('gate') === 0) spawnGate(850);
@@ -648,6 +725,22 @@
       S.bullets.push({ x: P.x + S.wingSide * 7, alt: P.alt + 6, z: 36,
         vx: (tx - P.x) * 1.15, valt: (talt - P.alt) * 1.15, vz: 660 });
       Audio8.shoot();
+    }
+
+    // --- wingmen: two penguin wingmen in formation add aimed fire ---
+    S.wingT -= dt;
+    if (S.wingT <= 0 && S.countdown <= 0 && !S.landing) {
+      const target = S.objects
+        .filter((o) => o.kind === 'drone' && o.hp > 0 && o.z > 90 && o.z < 760)
+        .sort((a, b) => a.z - b.z)[0];
+      if (target) {
+        S.wingT = 2.3; S.wingShots++;
+        const side = S.wingShots % 2 ? -1 : 1;
+        S.bullets.push({ x: P.x + side * 19, alt: P.alt - 12, z: 30,
+          vx: (target.x - (P.x + side * 19)) * 1.05,
+          valt: (target.alt - (P.alt - 12)) * 1.05, vz: 640 });
+        Audio8.shoot();
+      } else S.wingT = 0.5;
     }
 
     // --- objects ---
@@ -695,6 +788,13 @@
           }
         } else if (o.kind === 'gate') {
           if (S.landing) { resolveGate(o); if (S.result) return; }
+        } else if (o.kind === 'hamlet') {
+          if (Math.abs(o.x - P.x) < 40) {
+            S.counts.hamlets++; bumpCombo(); Audio8.ring(S.combo);
+            burst(o.x, 150, 70, ['#ffb703', '#ff8fab', '#38e08a', '#4cc9f0'], 42, 1.3);
+            addScore(300, 640, 250, 'LANTERN FESTIVAL!');
+            popup(640, 306, `🏮 ${o.name.toUpperCase()} SALUTES THE PATROL!`, '#ffd9a0', true);
+          } else popup(pr.x, 560, `🏮 ${o.name} — festival missed`, '#bfe6ff');
         } else if (o.kind === 'pad') {
           if (S.counts.cargo < m.cargo && !S.landing)
             popup(pr.x, 560, '📦 PAD PASSED — NEXT ONE COMING', '#bfe6ff');
@@ -782,7 +882,7 @@
       '🕹️ Steer with W A S D or the mouse — line up the golden ring!',
       '📦 Green pad ahead? Press C to drop cargo · 🌪️ ride thermals for lift!',
       '🛸 Drones ahead — hold SPACE or click to fire!',
-      '🚀 SHIFT boosts · watch WIND + RADAR · land through the LAND gate!',
+      '🚀 SHIFT boosts · F barrel roll · V photo pass over 🏮 hamlets · land through the LAND gate!',
     ];
     const step = S.counts.rings === 0 ? 0 : S.counts.cargo === 0 ? 1 : S.counts.drones === 0 ? 2 : 3;
     el.textContent = hints[step];
@@ -796,6 +896,8 @@
     $('obj-drones').innerHTML = `🛸 DRONES <b>${Math.min(S.counts.drones, m.drones)}/${m.drones}</b>`;
     $('obj-fish').innerHTML = `🐟 FISH <b>${Math.min(S.counts.fish, m.fish)}/${m.fish}</b>`;
     $('obj-cargo').innerHTML = `📦 CARGO <b>${Math.min(S.counts.cargo, m.cargo)}/${m.cargo}</b> ×${S.cargoStock}`;
+    $('obj-festival').innerHTML =
+      `🏮 FESTIVAL <b>${S.counts.hamlets}</b> 📸 <b>${S.counts.photos}</b> 🌀 <b>${S.counts.rolls}</b>`;
     $('obj-landing').classList.toggle('hidden', !S.landing);
     $('obj-rings').classList.toggle('done', S.counts.rings >= m.rings);
     $('obj-drones').classList.toggle('done', S.counts.drones >= m.drones);
@@ -876,6 +978,7 @@
       else if (o.kind === 'thermal') blip(o, '#4cc9f0', 3.4, 'o');
       else if (o.kind === 'gate') blip(o, '#ffffff', 5, 'dia');
       else if (o.kind === 'fish') blip(o, 'rgba(255,230,109,0.75)', 2.2, 'o');
+      else if (o.kind === 'hamlet') blip(o, '#ffb703', 5, 'dia');
     }
     // Plane marker, centre-bottom.
     r.fillStyle = '#ffffff';
@@ -891,6 +994,8 @@
       if (S.counts.rings < m.rings && nearest('ring')) cands.push([nearest('ring').z, `NEXT RING ${Math.round(nearest('ring').z)}m`]);
       if (S.counts.cargo < m.cargo && nearest('pad')) cands.push([nearest('pad').z, `CARGO PAD ${Math.round(nearest('pad').z)}m`]);
       if (S.counts.drones < m.drones && nearest('drone')) cands.push([nearest('drone').z * 1.6, `NEXT DRONE ${Math.round(nearest('drone').z)}m`]);
+      const ham = nearest('hamlet');
+      if (ham && ham.z < 680 && !ham.photo) cands.push([ham.z * 0.85, `🏮 ${ham.name.toUpperCase()} ${Math.round(ham.z)}m · V PHOTO`]);
       if (cands.length) label = cands.sort((a, b) => a[0] - b[0])[0][1];
     }
     $('radar-next').textContent = label;
@@ -927,6 +1032,9 @@
         const groundY = Math.min(700, project({ x: o.x, alt: 0, z: o.z }, hy).y);
         const topY = project({ x: o.x, alt: 920, z: o.z }, hy).y;
         Art.thermal(ctx, pr.x, groundY, Math.max(-30, topY), pr.scale, S.t, o.z < 680);
+      } else if (o.kind === 'hamlet') {
+        const groundY = Math.min(624, project({ x: o.x, alt: 0, z: o.z }, hy).y);
+        Art.hamlet(ctx, pr.x, groundY, pr.scale, S.t, o.name, o.photo);
       } else if (o.kind === 'gate') {
         const groundY = Math.min(696, project({ x: o.x, alt: 0, z: o.z }, hy).y);
         const topY = project({ x: o.x, alt: 400, z: o.z }, hy).y;
@@ -976,8 +1084,35 @@
     ctx.beginPath();
     ctx.ellipse(planeX - P.bank * 60, Math.min(706, hy + 300 + P.alt * 0.16),
       190 * shadowScale, 30 * shadowScale, 0, 0, 7); ctx.fill();
-    Art.plane(ctx, planeX, planeY, S.attract ? 66 : 88, P.bank, P.pitch, planeDef(),
+    const rollAngle = S.rollT > 0 ? (1 - S.rollT / 0.75) * Math.PI * 2 : 0;
+    // Wingmen first (behind the lead): red Cub left, Galaxy jet right,
+    // bobbing in formation and rolling a beat after the lead.
+    if (!S.attract || S.screen === 'title') {
+      const wob = Math.sin(S.t * 2.6) * 7;
+      Art.plane(ctx, planeX - 338, planeY - 96 + wob, 40, P.bank * 0.85 + rollAngle * 0.92,
+        P.pitch, PLANES[0], S.t + 1.3, 0.3, 0.5);
+      Art.plane(ctx, planeX + 338, planeY - 96 - wob, 40, P.bank * 0.85 + rollAngle * 0.92,
+        P.pitch, PLANES[2], S.t + 2.6, 0.3, 0.5);
+      // Formation labels so the wingmen read at screenshot size.
+      ctx.font = '900 17px "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(6,12,34,0.8)';
+      ctx.strokeText('🐧 WINGMAN', planeX - 338, planeY - 162 + wob);
+      ctx.fillStyle = '#ffd9a0'; ctx.fillText('🐧 WINGMAN', planeX - 338, planeY - 162 + wob);
+      ctx.strokeText('🐧 WINGMAN', planeX + 338, planeY - 162 - wob);
+      ctx.fillText('🐧 WINGMAN', planeX + 338, planeY - 162 - wob);
+    }
+    Art.plane(ctx, planeX, planeY, S.attract ? 66 : 88, P.bank + rollAngle, P.pitch, planeDef(),
       S.t, S.boosting ? 1 : 0.25, clamp((P.speed - 200) / 280, 0, 1));
+    // Photo-pass flash + frame corners.
+    if (S.photoFlash > 0) {
+      ctx.fillStyle = `rgba(255,255,255,${S.photoFlash * 0.55})`;
+      ctx.fillRect(0, 0, 1280, 720);
+      ctx.strokeStyle = `rgba(255,255,255,${S.photoFlash})`; ctx.lineWidth = 6;
+      [[36, 36, 1, 1], [1244, 36, -1, 1], [36, 684, 1, -1], [1244, 684, -1, -1]]
+        .forEach(([x, y, sx, sy]) => {
+          ctx.beginPath(); ctx.moveTo(x + sx * 54, y); ctx.lineTo(x, y); ctx.lineTo(x, y + sy * 54); ctx.stroke();
+        });
+    }
 
     // Weather particles + boost speed lines.
     drawWeather(dt);
@@ -1085,6 +1220,8 @@
       else if (S.screen === 'pause') { setScreen('flight'); overlay.innerHTML = ''; }
     } else if (key === 'h') showHelp(S.screen === 'flight' ? 'flight' : S.screen);
     else if ((key === 'c' || key === 'x') && S.screen === 'flight') dropCargo();
+    else if (key === 'f' && S.screen === 'flight') barrelRoll();
+    else if (key === 'v' && S.screen === 'flight') photoPass();
     else if (key === 'r' && ['flight', 'pause', 'victory', 'defeat'].includes(S.screen))
       startMission(S.mission.id);
     else if (e.key === 'Enter' && S.screen === 'title') showMissions();
@@ -1101,6 +1238,7 @@
       gold: 2450, stars: { 1: 3, 2: 2, 3: 1 }, unlocked: 4,
       owned: ['cub', 'icewing'], plane: 'icewing',
       upgrades: { engine: 3, armor: 2, magnet: 4 }, muted: save.muted,
+      medals: ['🏮 Lantern Festival', '📸 Photo Ace', '🌀 Barrel Roll', '📦 Cargo Master'],
     });
   }
   function setupShot(name) {
@@ -1113,7 +1251,8 @@
       S.countdown = 0; banner(''); S.freeze = true; S.boosting = true;
       Object.assign(S.plane, { x: -6, alt: 642, speed: 318, hdg: 47, bank: -0.3, pitch: 0.16, hull: 82, boost: 64 });
       S.score = 12480; S.combo = 8; S.comboT = 6; S.timer = 96; S.dist = 4200;
-      S.counts = { rings: 4, drones: 5, fish: 7, cargo: 2 };
+      S.counts = { rings: 4, drones: 5, fish: 7, cargo: 2, hamlets: 1, photos: 1, rolls: 2 };
+      S.rollT = 0; S.rollCd = 0; S.photoFlash = 0; S.wingShots = 6;
       S.cargoStock = 5; S.cargoReload = 0; S.windGust = 4; S.inThermal = false;
       S.landing = false; S.landingBonus = 0;
       S.objects = [
@@ -1128,7 +1267,8 @@
         { kind: 'spire', x: 40, alt: 0, z: 640, height: 545 },
         { kind: 'spire', x: -24, alt: 0, z: 870, height: 460 },
         { kind: 'pad', x: 24, alt: 0, z: 430, hp: 1 },
-        { kind: 'thermal', x: -38, alt: 0, z: 600, hp: 1, used: false },
+        { kind: 'thermal', x: -47, alt: 0, z: 830, hp: 1, used: false },
+        { kind: 'hamlet', x: -33, alt: 0, z: 600, hp: 1, name: 'Crownlight Village', photo: false },
       ];
       S.crates = [{ x: 17, alt: 500, z: 390, tx: 24, tz: 430, t: 0.35, hit: true }];
       S.bullets = [
@@ -1140,15 +1280,15 @@
       S.particles = []; burst(-34, 724, 285, ['#ffb703', '#fb8500', '#ffffff'], 44, 1.6);
       S.popups = [
         { x: 640, y: 244, text: '+1,200 RING!', color: '#ffe66d', big: true, life: 1.6, max: 1.7 },
-        { x: 640, y: 294, text: 'COMBO ×8', color: '#80ffdb', big: true, life: 1.6, max: 1.7 },
+        { x: 640, y: 294, text: '🏮 LANTERN FESTIVAL!', color: '#ffd9a0', big: true, life: 1.6, max: 1.7 },
       ];
       S.aim = { x: 700, y: 330, mouseAt: -999 };
-      $('hint-bar').textContent = '📦 C cargo drop · 🌪️ ride thermals · ⭕ thread the ring!';
+      $('hint-bar').textContent = '🏮 V photo pass · 🌀 F barrel roll · 🐧 wingmen cover you · 📦 C cargo drop';
       updateHud(true);
     } else if (name === 'victory') {
       demoSave(); startMission(4);
       S.countdown = 0; banner('');
-      S.counts = { rings: 7, drones: 8, fish: 10, cargo: 3 };
+      S.counts = { rings: 7, drones: 8, fish: 10, cargo: 3, hamlets: 2, photos: 2, rolls: 3 };
       S.cargoStock = 4; S.landing = true; S.landingBonus = 1250;
       S.score = 13850; S.combo = 11; S.timer = 41;
       S.plane.hull = 76; S.plane.alt = 640; S.plane.speed = 318; S.plane.bank = -0.18;
@@ -1157,7 +1297,7 @@
     } else if (name === 'defeat') {
       demoSave(); startMission(3);
       S.countdown = 0; banner('');
-      S.counts = { rings: 4, drones: 3, fish: 5, cargo: 1 };
+      S.counts = { rings: 4, drones: 3, fish: 5, cargo: 1, hamlets: 1, photos: 0, rolls: 1 };
       S.score = 4320; S.timer = 58; S.plane.hull = 0;
       endMission(false, 'Hull destroyed — the patrol plane went down.');
       S.freeze = true;
@@ -1178,14 +1318,17 @@
       cargoStock: S.cargoStock, crates: S.crates.length,
       wind: Math.round(S.windGust), thermal: S.inThermal, inThermal: S.inThermal,
       landing: S.landing, landingBonus: S.landingBonus,
-      kinds: Object.fromEntries(['ring', 'drone', 'fish', 'spire', 'pad', 'thermal', 'gate']
+      wingmen: 2, wingShots: S.wingShots, rolling: S.rollT > 0, rollCd: Math.round(S.rollCd * 10) / 10,
+      hamletsNamed: HAMLETS.length, medals: [...(save.medals || [])],
+      kinds: Object.fromEntries(['ring', 'drone', 'fish', 'spire', 'pad', 'thermal', 'gate', 'hamlet']
         .map((k) => [k, S.objects.filter((o) => o.kind === k && o.hp !== 0).length])),
       timer: Math.round(S.timer), gold: save.gold, stars: totalStars(),
       unlocked: save.unlocked, plane: save.plane, owned: [...save.owned],
       upgrades: { ...save.upgrades }, muted: save.muted,
       objects: S.objects.length, bullets: S.bullets.length,
       result: S.result ? { win: S.result.win, stars: S.result.stars, gold: S.result.gold,
-                           total: S.result.total, landingBonus: S.result.landingBonus } : null,
+                           total: S.result.total, landingBonus: S.result.landingBonus,
+                           medals: S.result.medals || [] } : null,
     };
   }
 
@@ -1211,6 +1354,9 @@
       resolveGate(g); return snapshot();
     },
     spawnPad: (x = S.plane.x, z = 320) => { spawnPad(z, x); return snapshot(); },
+    spawnHamlet: (x = S.plane.x, z = 320) => { spawnHamlet(z, x); return snapshot(); },
+    barrelRoll: () => { barrelRoll(); return snapshot(); },
+    photoPass: () => { photoPass(); return snapshot(); },
     spawnThermal: (x = S.plane.x, z = 140) => { spawnThermal(z, x); return snapshot(); },
     forceDefeat() { S.plane.hull = 0; endMission(false, 'Hull destroyed — the patrol plane went down.'); return snapshot(); },
     damage: (n) => { damage(n, 'TEST HIT'); return snapshot(); },
